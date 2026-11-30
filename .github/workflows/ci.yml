@@ -27,7 +27,7 @@ jobs:
           xcodebuild -version
           xcrun swift --version
       - name: Prepare bundled Python
-        run: ./App/setup_runtime.sh
+        run: ./Tools/prepare_runtime.sh
       - name: Run resigning tests
         env:
           SIDELOADING_RUN_NATIVE_TESTS: "1"

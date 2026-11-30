@@ -33,8 +33,6 @@ jobs:
         run: |
           git merge-base --is-ancestor HEAD origin/main
           python3 Tools/prepare_release.py --check "$RELEASE_TAG"
-      - name: Prepare bundled Python
-        run: ./App/setup_runtime.sh
       - name: Build Release App and CLI
         run: ./build_app.sh
       - name: Package release assets and Homebrew formula

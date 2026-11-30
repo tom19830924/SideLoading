@@ -6,10 +6,7 @@ if [[ ! -d App/SideLoading.xcodeproj || ! -d CLI ]]; then
     exit 1
 fi
 
-if [[ ! -x App/.build/Runtime/bin/python3 ]]; then
-    print -u2 "請先執行 ./App/setup_runtime.sh 準備內附執行環境。"
-    exit 1
-fi
+./Tools/prepare_runtime.sh
 
 build_root="$(/usr/bin/mktemp -d /private/tmp/sideloading-build.XXXXXX)"
 build_log="$(/usr/bin/mktemp /private/tmp/sideloading-build-log.XXXXXX)"
