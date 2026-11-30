@@ -10,8 +10,8 @@ fi
 
 build_root="$(/usr/bin/mktemp -d /private/tmp/sideloading-build.XXXXXX)"
 build_log="$(/usr/bin/mktemp /private/tmp/sideloading-build-log.XXXXXX)"
-staging_app=".SideLoading.app.staging"
-output_app="SideLoading.app"
+staging_app="dist/.SideLoading.app.staging"
+output_app="dist/SideLoading.app"
 
 cleanup() {
     /bin/rm -rf "$build_root" "$build_log" "$staging_app"
@@ -49,6 +49,7 @@ if [[ -e "$output_app" && ! -d "$output_app" ]]; then
     exit 1
 fi
 
+mkdir -p dist
 /usr/bin/ditto "$built_app" "$staging_app"
 /bin/rm -rf "$output_app"
 /bin/mv "$staging_app" "$output_app"
@@ -72,10 +73,9 @@ if /usr/bin/otool -L "$cli_binary" | /usr/bin/grep -qvE '^\s|:$|/usr/lib/|/Syste
     exit 1
 fi
 
-mkdir -p dist/SideLoadingCLI
-/bin/cp "$cli_binary" dist/SideLoadingCLI/resign-ipa
-/bin/chmod 755 dist/SideLoadingCLI/resign-ipa
-/bin/cp README.md dist/SideLoadingCLI/README.md
-/bin/cp LICENSE dist/SideLoadingCLI/LICENSE
+/bin/cp "$cli_binary" dist/resign-ipa
+/bin/chmod 755 dist/resign-ipa
+/bin/cp README.md dist/README.md
+/bin/cp LICENSE dist/LICENSE
 
-print "完成：$output_app 與 dist/SideLoadingCLI（Apple Silicon / Release）"
+print "完成：dist/（SideLoading.app 與 resign-ipa，Apple Silicon / Release）"

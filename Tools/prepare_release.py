@@ -60,7 +60,7 @@ end
 
 def package(tag, root=ROOT):
     version = release_version(tag, root)
-    app, cli = root / "SideLoading.app", root / "dist/SideLoadingCLI"
+    app, cli = root / "dist/SideLoading.app", root / "dist"
     with (app / "Contents/Info.plist").open("rb") as stream:
         if plistlib.load(stream)["CFBundleShortVersionString"] != version:
             raise ValueError("Built App version does not match the release tag.")
