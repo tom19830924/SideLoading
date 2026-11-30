@@ -1,2 +1,5 @@
-# Resolved versions and hashes are recorded in requirements-runtime.lock.
+# Resolved versions and hashes are recorded in requirements-runtime.lock,
+# which setup_runtime.sh installs with pip. Regenerating the lock needs uv:
+#   uv pip compile --generate-hashes --output-file requirements-runtime.lock requirements-runtime.in
+# Building and running the project does not.
 pymobiledevice3

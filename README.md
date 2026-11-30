@@ -20,8 +20,7 @@ macOS 上的 IPA 重簽與 USB 安裝工具，提供 **SideLoading.app** 圖形�
 
 - Apple Silicon Mac、macOS 14+。
 - 完整 Xcode 與 Swift 6.2+，並完成 Xcode 首次啟動設定。
-- [uv](https://docs.astral.sh/uv/getting-started/installation/)。
-- 首次準備 Python 與套件時需要網路。
+- 第一次建置時需要網路：SwiftPM 取得 CLI 的依賴，`setup_runtime.sh` 下載 App 內附的 Python。
 
 ### 專案結構
 
