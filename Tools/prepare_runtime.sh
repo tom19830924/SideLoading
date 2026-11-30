@@ -1,6 +1,10 @@
 #!/bin/zsh
+# Prepares the Python the app bundles for talking to a phone over USB.
+#
+# Not something you run by hand: build_app.sh, the Xcode build and CI all
+# call it, and it exits immediately once the runtime is in place.
 set -euo pipefail
-cd "${0:A:h}"
+cd "${0:A:h}/../App"
 
 # A standalone CPython, pinned by URL and checksum. This is the same artifact
 # uv would fetch; downloading it directly keeps uv — and Homebrew, which is how

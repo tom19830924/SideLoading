@@ -103,7 +103,7 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		E00000000000000000000001 /* SideLoading */ = {isa = PBXNativeTarget; buildConfigurationList = 900000000000000000000002 /* Build configuration list for PBXNativeTarget "SideLoading" */; buildPhases = (E00000000000000000000002 /* Sources */, F00000000000000000000001 /* Frameworks */, E00000000000000000000003 /* Resources */, E00000000000000000000040 /* Sign Runtime */); buildRules = (); dependencies = (); name = SideLoading; packageProductDependencies = (K00000000000000000000002 /* ResignKit */); productName = SideLoading; productReference = D00000000000000000000001 /* SideLoading.app */; productType = "com.apple.product-type.application"; };
+		E00000000000000000000001 /* SideLoading */ = {isa = PBXNativeTarget; buildConfigurationList = 900000000000000000000002 /* Build configuration list for PBXNativeTarget "SideLoading" */; buildPhases = (E00000000000000000000041 /* Prepare Runtime */, E00000000000000000000002 /* Sources */, F00000000000000000000001 /* Frameworks */, E00000000000000000000003 /* Resources */, E00000000000000000000040 /* Sign Runtime */); buildRules = (); dependencies = (); name = SideLoading; packageProductDependencies = (K00000000000000000000002 /* ResignKit */); productName = SideLoading; productReference = D00000000000000000000001 /* SideLoading.app */; productType = "com.apple.product-type.application"; };
 		E00000000000000000000010 /* SideLoadingTests */ = {isa = PBXNativeTarget; buildConfigurationList = 900000000000000000000010 /* Build configuration list for PBXNativeTarget "SideLoadingTests" */; buildPhases = (E00000000000000000000004 /* Sources */, F00000000000000000000002 /* Frameworks */); buildRules = (); dependencies = (T00000000000000000000001 /* PBXTargetDependency */); name = SideLoadingTests; productName = SideLoadingTests; productReference = D00000000000000000000002 /* SideLoadingTests.xctest */; productType = "com.apple.product-type.bundle.unit-test"; };
 /* End PBXNativeTarget section */
 
@@ -116,6 +116,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		E00000000000000000000041 /* Prepare Runtime */ = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputPaths = (); outputPaths = (); name = "Prepare Runtime"; runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/zsh; shellScript = "\"$SRCROOT/../Tools/prepare_runtime.sh\""; };
         E00000000000000000000040 /* Sign Runtime */ = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputPaths = (); outputPaths = (); name = "Sign Runtime"; runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/zsh; shellScript = "\"$SRCROOT/.build/Runtime/bin/python3\" -I -B \"$SRCROOT/../Tools/sign_runtime.py\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Runtime\""; };
 /* End PBXShellScriptBuildPhase section */
 

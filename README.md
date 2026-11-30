@@ -20,14 +20,14 @@ macOS 上的 IPA 重簽與 USB 安裝工具，提供 **SideLoading.app** 圖形�
 
 - Apple Silicon Mac、macOS 14+。
 - 完整 Xcode 與 Swift 6.2+，並完成 Xcode 首次啟動設定。
-- 第一次建置時需要網路：SwiftPM 取得 CLI 的依賴，`setup_runtime.sh` 下載 App 內附的 Python。
+- 第一次建置時需要網路：SwiftPM 取得 CLI 的依賴，建置流程下載 App 內附的 Python。
 
 ### 專案結構
 
 ```
 App/     SideLoading.app 的原始碼、測試與內附 Python
 CLI/     resign-ipa 的 Swift package
-Tools/   發佈與打包輔助
+Tools/   建置、打包與發佈輔助
 ```
 
 重簽邏輯全部在 `CLI/`，App 以 Swift package 的形式依賴它。`App/` 裡的 Python 只負責透過 USB 與手機溝通。
@@ -43,16 +43,15 @@ cd SideLoading
 
 如果已下載專案，直接切換到該目錄即可；例如目前這台 Mac 的專案位置是 `/Users/user/Desktop/SideLoading`。
 
-依序執行：
+執行：
 
 ```sh
-./App/setup_runtime.sh
 ./build_app.sh
 ```
 
-第一個指令準備 App 用於 USB 安裝的內附 Python；第二個指令以 Release 設定建置 arm64 App，並編譯 CLI 執行檔。後續修改程式時可直接執行 `./build_app.sh`；新電腦、刪除執行環境或更新依賴時，再先執行 `./App/setup_runtime.sh`。
+這會以 Release 設定建置 arm64 App 並編譯 CLI 執行檔。第一次執行時會自動下載 App 用於 USB 安裝的內附 Python；之後再執行就會跳過那一步。
 
-只要開發 CLI 的話不需要 `./App/setup_runtime.sh`，直接 `swift build --package-path CLI` 即可，或雙擊 `CLI/Package.swift` 用 Xcode 開啟。
+只要開發 CLI 的話不需要內附 Python，直接 `swift build --package-path CLI` 即可，或雙擊 `CLI/Package.swift` 用 Xcode 開啟。
 
 ### 產物位置
 
@@ -63,7 +62,7 @@ cd SideLoading
 
 CLI 的 `resign-ipa` 是單一執行檔，可以單獨搬移或分享。GUI 則需保留完整 `SideLoading.app`。
 
-若要在 Xcode 中開發或除錯，先執行 `./App/setup_runtime.sh`，再開啟 `App/SideLoading.xcodeproj`，選擇 `SideLoading` scheme 與「My Mac」，按 `⌘R`。上述固定產物位置由 `./build_app.sh` 產生。
+若要在 Xcode 中開發或除錯，直接開啟 `App/SideLoading.xcodeproj`，選擇 `SideLoading` scheme 與「My Mac」，按 `⌘R`；缺少內附 Python 時建置流程會自行準備。上述固定產物位置由 `./build_app.sh` 產生。
 
 ## 使用 App 與 CLI
 
