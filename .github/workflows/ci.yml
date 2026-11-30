@@ -30,15 +30,17 @@ jobs:
           xcodebuild -version
           xcrun swift --version
       - name: Prepare bundled Python
-        run: ./setup_runtime.sh
-      - name: Run Python and native signing tests
+        run: ./App/setup_runtime.sh
+      - name: Run resigning tests
         env:
           SIDELOADING_RUN_NATIVE_TESTS: "1"
-        run: .build/Runtime/bin/python3 -I -B -m unittest discover -s SideLoadingTests/Python -v
+        run: swift test --package-path CLI
+      - name: Run device and release tests
+        run: App/.build/Runtime/bin/python3 -I -B -m unittest discover -s App/Tests/Python -v
       - name: Run Swift tests
         run: |
           xcodebuild test \
-            -project SideLoading.xcodeproj \
+            -project App/SideLoading.xcodeproj \
             -scheme SideLoading \
             -configuration Debug \
             -destination 'platform=macOS,arch=arm64' \
