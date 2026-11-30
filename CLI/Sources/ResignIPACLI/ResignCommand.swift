@@ -10,6 +10,21 @@ let toolVersion = "0.3.3"
 let versionBanner = "resign-ipa \(toolVersion)"
 
 @main
+enum Entry {
+    /// Names a subcommand when none was given, so that `--help` documents
+    /// re-signing rather than listing two subcommands. Re-signing is what
+    /// nearly every invocation wants, and `defaultSubcommand` alone covers
+    /// arguments but not help.
+    static func main() {
+        var arguments = Array(CommandLine.arguments.dropFirst())
+        let subcommands = ["resign", "inspect", "help"]
+        if arguments.first.map({ !subcommands.contains($0) }) ?? true {
+            arguments.insert("resign", at: 0)
+        }
+        ResignIPA.main(arguments)
+    }
+}
+
 struct ResignIPA: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "resign-ipa",
