@@ -1,10 +1,10 @@
 # SideLoading
 
-macOS 上的 IPA 重簽與 USB 安裝工具，提供 **SideLoading.app** 圖形介面與 **resign_ipa** 命令列工具。
+macOS 上的 IPA 重簽與 USB 安裝工具，提供 **SideLoading.app** 圖形介面與 **resign-ipa** 命令列工具。
 
 你提供原始 IPA、P12／PFX 憑證與描述檔，工具在 Mac 本機完成重簽，保留原始檔並產生新的 IPA。App 可接著將重簽的 IPA 安裝到 iPhone／iPad；命令列工具預設只重簽並輸出檔案。
 
-已打包的 App 與 CLI 內附 Python 及所需套件，執行時不需要安裝 Xcode 或登入 Apple 帳號。本工具不會申請憑證、App ID 或描述檔。
+命令列工具是單一執行檔，不需要任何額外的執行環境。App 另外內附 Python 與手機通訊套件，用於透過 USB 安裝。兩者執行時都不需要安裝 Xcode 或登入 Apple 帳號；本工具不會申請憑證、App ID 或描述檔。
 
 支援 **Apple Silicon Mac、macOS 14 或更新版本**。使用前請準備：
 
@@ -23,6 +23,16 @@ macOS 上的 IPA 重簽與 USB 安裝工具，提供 **SideLoading.app** 圖形�
 - [uv](https://docs.astral.sh/uv/getting-started/installation/)。
 - 首次準備 Python 與套件時需要網路。
 
+### 專案結構
+
+```
+App/     SideLoading.app 的原始碼、測試與內附 Python
+CLI/     resign-ipa 的 Swift package
+Tools/   發佈與打包輔助
+```
+
+重簽邏輯全部在 `CLI/`，App 以 Swift package 的形式依賴它。`App/` 裡的 Python 只負責透過 USB 與手機溝通。
+
 ### 建置步驟
 
 取得原始碼並進入專案目錄：
@@ -37,22 +47,24 @@ cd SideLoading
 依序執行：
 
 ```sh
-./setup_runtime.sh
+./App/setup_runtime.sh
 ./build_app.sh
 ```
 
-第一個指令準備內附 Python 與固定版本的套件；第二個指令以 Release 設定建置 arm64 App，並同時產生 CLI 發佈包。後續修改程式時可直接執行 `./build_app.sh`；新電腦、刪除執行環境或更新依賴時，再先執行 `./setup_runtime.sh`。
+第一個指令準備 App 用於 USB 安裝的內附 Python；第二個指令以 Release 設定建置 arm64 App，並編譯 CLI 執行檔。後續修改程式時可直接執行 `./build_app.sh`；新電腦、刪除執行環境或更新依賴時，再先執行 `./App/setup_runtime.sh`。
+
+只要開發 CLI 的話不需要 `./App/setup_runtime.sh`，直接 `swift build --package-path CLI` 即可，或雙擊 `CLI/Package.swift` 用 Xcode 開啟。
 
 ### 產物位置
 
 | 產物 | 專案內位置 | 以目前這台 Mac 為例 |
 | --- | --- | --- |
 | GUI App | `SideLoading.app` | `/Users/user/Desktop/SideLoading/SideLoading.app` |
-| CLI／binary 入口 | `dist/SideLoadingCLI/resign_ipa` | `/Users/user/Desktop/SideLoading/dist/SideLoadingCLI/resign_ipa` |
+| CLI／binary 入口 | `dist/SideLoadingCLI/resign-ipa` | `/Users/user/Desktop/SideLoading/dist/SideLoadingCLI/resign-ipa` |
 
-CLI 的 `resign_ipa` 是啟動檔，會使用同資料夾下的 `Runtime/` 與 `Resources/`。搬移或分享時，請保留整個 `dist/SideLoadingCLI` 資料夾。GUI 則需保留完整 `SideLoading.app`。
+CLI 的 `resign-ipa` 是單一執行檔，可以單獨搬移或分享。GUI 則需保留完整 `SideLoading.app`。
 
-若要在 Xcode 中開發或除錯，先執行 `./setup_runtime.sh`，再開啟 `SideLoading.xcodeproj`，選擇 `SideLoading` scheme 與「My Mac」，按 `⌘R`。上述固定產物位置由 `./build_app.sh` 產生。
+若要在 Xcode 中開發或除錯，先執行 `./App/setup_runtime.sh`，再開啟 `App/SideLoading.xcodeproj`，選擇 `SideLoading` scheme 與「My Mac」，按 `⌘R`。上述固定產物位置由 `./build_app.sh` 產生。
 
 ## 使用 App 與 CLI
 
@@ -78,7 +90,7 @@ open ./SideLoading.app
 在專案根目錄執行：
 
 ```sh
-./dist/SideLoadingCLI/resign_ipa \
+./dist/SideLoadingCLI/resign-ipa \
   --ipa "/path/to/App.ipa" \
   --p12 "/path/to/signing.p12" \
   --profile "/path/to/App.mobileprovision"
@@ -90,7 +102,7 @@ open ./SideLoading.app
 <summary>使用目前專案檔案的完整路徑範例</summary>
 
 ```sh
-/Users/user/Desktop/SideLoading/dist/SideLoadingCLI/resign_ipa \
+/Users/user/Desktop/SideLoading/dist/SideLoadingCLI/resign-ipa \
   --ipa "/Users/user/Desktop/SideLoading/JHenTai_8.0.17+338.ipa" \
   --p12 "/Users/user/Desktop/SideLoading/憑證.p12" \
   --profile "/Users/user/Desktop/SideLoading/sparxe_dev.mobileprovision"
@@ -106,7 +118,7 @@ open ./SideLoading.app
 
 | 選項 | 用途 |
 | --- | --- |
-| `-v`／`--version` | 顯示 `resign_ipa` 的版號。 |
+| `-v`／`--version` | 顯示 `resign-ipa` 的版號。 |
 | `--output PATH`／`-o PATH` | 指定輸出 IPA 路徑。 |
 | `--bundle-id ID` | 指定新的主 App Bundle ID，須符合描述檔；預設依描述檔決定。 |
 | `--extension-profile ORIGINAL_ID=PATH` | 為 Extension 指定描述檔，以原始 Bundle ID 配對，可重複指定。 |
@@ -118,7 +130,7 @@ open ./SideLoading.app
 查看完整用法：
 
 ```sh
-./dist/SideLoadingCLI/resign_ipa --help
+./dist/SideLoadingCLI/resign-ipa --help
 ```
 
 ## 透過 Homebrew 安裝
@@ -129,13 +141,13 @@ open ./SideLoading.app
 brew install tom19830924/tap/resign-ipa
 ```
 
-套件名稱是 **`resign-ipa`**，終端機指令是 **`resign_ipa`**。安裝後可直接從任何資料夾執行：
+套件名稱與終端機指令都是 **`resign-ipa`**。安裝後可直接從任何資料夾執行：
 
 ```sh
-resign_ipa --version
-resign_ipa --help
+resign-ipa --version
+resign-ipa --help
 
-resign_ipa \
+resign-ipa \
   --ipa "/path/to/App.ipa" \
   --p12 "/path/to/signing.p12" \
   --profile "/path/to/App.mobileprovision"
@@ -160,4 +172,4 @@ Homebrew 安裝的是 CLI。GUI App 的下載位置為 [GitHub Releases](https:/
 
 本專案採用 [MIT License](LICENSE)。你可以自由使用、修改、散佈及商業使用；散佈原始碼或軟體副本時，需保留原有著作權與授權聲明。軟體依現狀提供，不附帶擔保。
 
-內附的 Python 與第三方套件依各自的授權條款發佈；相關授權檔隨執行環境保留。主要上游專案為 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) 與 [python-build-standalone](https://github.com/astral-sh/python-build-standalone)。
+CLI 使用的 Swift 套件為 [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) 與 [swift-argument-parser](https://github.com/apple/swift-argument-parser)，均為 MIT／Apache-2.0 授權。App 內附的 Python 與第三方套件依各自的授權條款發佈；相關授權檔隨執行環境保留。主要上游專案為 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) 與 [python-build-standalone](https://github.com/astral-sh/python-build-standalone)。

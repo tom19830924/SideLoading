@@ -8,17 +8,27 @@ import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI_FILES = ("resign_ipa", "Runtime", "Resources", "Info.plist", "README.md", "LICENSE", "requirements-runtime.lock")
+CLI_FILES = ("resign-ipa", "README.md", "LICENSE")
+
+
+CLI_SOURCE = "CLI/Sources/ResignIPACLI/ResignCommand.swift"
 
 
 def release_version(tag, root=ROOT):
     if not re.fullmatch(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", tag):
         raise ValueError("Release tags must use vMAJOR.MINOR.PATCH, for example v0.3.0.")
     version = tag[1:]
-    with (root / "SideLoading/Info.plist").open("rb") as stream:
+    with (root / "App/Sources/Info.plist").open("rb") as stream:
         configured = plistlib.load(stream)["CFBundleShortVersionString"]
     if configured != version:
         raise ValueError(f"Tag {tag} does not match App version {configured}.")
+    # The CLI reports a version compiled into its source; keep the two in step.
+    source = (root / CLI_SOURCE).read_text()
+    compiled = re.search(r'let toolVersion = "([^"]+)"', source)
+    if compiled is None:
+        raise ValueError(f"Could not read toolVersion from {CLI_SOURCE}.")
+    if compiled.group(1) != version:
+        raise ValueError(f"Tag {tag} does not match CLI version {compiled.group(1)}.")
     return version
 
 
@@ -35,19 +45,14 @@ class ResignIpa < Formula
   depends_on arch: :arm64
   depends_on macos: :sonoma
 
-  # The bundled runtime is already relocatable and signed by the release build.
-  preserve_rpath
-  skip_clean "libexec/Runtime"
-
   def install
-    libexec.install "resign_ipa", "Runtime", "Resources", "Info.plist", "README.md", "LICENSE", "requirements-runtime.lock"
-    bin.install_symlink libexec/"resign_ipa"
+    bin.install "resign-ipa"
+    doc.install "README.md", "LICENSE"
   end
 
   test do
-    assert_match "--ipa", shell_output("#{{bin}}/resign_ipa --help")
-    assert_equal "resign_ipa {version}", shell_output("#{{bin}}/resign_ipa --version").strip
-    assert_match '"type": "result"', shell_output("#{{bin}}/resign_ipa --json environment")
+    assert_match "--ipa", shell_output("#{{bin}}/resign-ipa --help")
+    assert_equal "resign-ipa {version}", shell_output("#{{bin}}/resign-ipa --version").strip
   end
 end
 '''
@@ -70,7 +75,7 @@ def package(tag, root=ROOT):
     app_zip = output / f"SideLoading-{version}-macos-arm64.zip"
     with tarfile.open(archive, "w:gz") as target:
         for name in CLI_FILES:
-            target.add(cli / name, arcname=f"SideLoadingCLI/{name}")
+            target.add(cli / name, arcname=name)
     subprocess.run(["/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(app), str(app_zip)], check=True)
     checksums = {}
     for path in (archive, app_zip):

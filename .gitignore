@@ -1,4 +1,9 @@
 .build/
+
+# Xcode 與 SwiftPM 的個人設定（視窗佈局、中斷點、scheme 排序）
+xcuserdata/
+.swiftpm/
+
 .agentmux/
 .vscode/
 dist/
