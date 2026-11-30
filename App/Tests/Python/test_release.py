@@ -40,10 +40,11 @@ class ReleaseTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.app = self.root / "SideLoading.app"
-        self.cli = self.root / "dist/SideLoadingCLI"
+        self.app = self.root / "dist/SideLoading.app"
+        self.cli = self.root / "dist"
+        # The app and the CLI files now share dist/, so these overlap.
         for path in (self.root / "App/Sources", self.app / "Contents/Resources", self.cli):
-            path.mkdir(parents=True)
+            path.mkdir(parents=True, exist_ok=True)
         version = plistlib.dumps({"CFBundleShortVersionString": "0.3.0"})
         (self.root / "App/Sources/Info.plist").write_bytes(version)
         (self.app / "Contents/Info.plist").write_bytes(version)
