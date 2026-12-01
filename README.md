@@ -41,7 +41,7 @@ git clone https://github.com/tom19830924/SideLoading.git
 cd SideLoading
 ```
 
-如果已下載專案，直接切換到該目錄即可；例如目前這台 Mac 的專案位置是 `/Users/user/Desktop/SideLoading`。
+如果已下載專案，直接切換到該目錄即可；例如目前這台 Mac 的專案位置是 `/Users/tom/workspace/SideLoading`。
 
 執行：
 
@@ -57,8 +57,8 @@ cd SideLoading
 
 | 產物 | 專案內位置 | 以目前這台 Mac 為例 |
 | --- | --- | --- |
-| GUI App | `dist/SideLoading.app` | `/Users/user/Desktop/SideLoading/dist/SideLoading.app` |
-| CLI 執行檔 | `dist/resign-ipa` | `/Users/user/Desktop/SideLoading/dist/resign-ipa` |
+| GUI App | `dist/SideLoading.app` | `/Users/tom/workspace/SideLoading/dist/SideLoading.app` |
+| CLI 執行檔 | `dist/resign-ipa` | `/Users/tom/workspace/SideLoading/dist/resign-ipa` |
 
 CLI 的 `resign-ipa` 是單一執行檔，可以單獨搬移或分享。GUI 則需保留完整 `SideLoading.app`。
 
@@ -100,10 +100,10 @@ open ./dist/SideLoading.app
 <summary>使用目前專案檔案的完整路徑範例</summary>
 
 ```sh
-/Users/user/Desktop/SideLoading/dist/resign-ipa \
-  --ipa "/Users/user/Desktop/SideLoading/JHenTai_8.0.17+338.ipa" \
-  --p12 "/Users/user/Desktop/SideLoading/憑證.p12" \
-  --profile "/Users/user/Desktop/SideLoading/sparxe_dev.mobileprovision"
+/Users/tom/workspace/SideLoading/dist/resign-ipa \
+  --ipa "/Users/tom/workspace/SideLoading/JHenTai_8.0.18+344.ipa" \
+  --p12 "/Users/tom/workspace/SideLoading/憑證.p12" \
+  --profile "/Users/tom/workspace/SideLoading/961cfede-2142-4ea7-85a9-5f186c74fe78.mobileprovision"
 ```
 
 請將檔案路徑換成你的實際位置。
