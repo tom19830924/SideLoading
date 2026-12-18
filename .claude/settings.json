@@ -1,0 +1,8 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": ".claude/statusline-cache.sh",
+    "refreshInterval": 10,
+    "padding": 0
+  }
+}
