@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code 狀態列：session 名稱、模型、上下文、prompt cache 倒數、累計用量
+# Claude Code 狀態列：session 名稱、模型、上下文、prompt cache 倒數、累計用量、剩餘額度
 
 input=$(cat)
 
@@ -39,6 +39,20 @@ printf '%s' "$input" | jq -r --argjson now "$(date +%s)" --argjson total "$total
     (. * 100 | round) as $c
     | "\($c / 100 | floor).\($c % 100 | tostring | if length == 1 then "0" + . else . end)";
 
+  def clamp_pct: if . < 0 then 0 elif . > 100 then 100 else . end;
+  def qbadge($label; $pct):
+    ($pct | clamp_pct) as $p
+    | "\($label) \($p)%"
+    | if   $p <= 20 then bad
+      elif $p <= 50 then warn
+      else ok end;
+  def quota_entry($label; $w):
+    if ($w | type) == "object"
+       and ($w.used_percentage | type) == "number"
+       and (($w.resets_at | type) != "number" or $w.resets_at > $now)
+    then qbadge($label; (100 - $w.used_percentage) | round)
+    else empty end;
+
   (" " + ("│" | sep) + " ") as $s
   | ((.context_window.used_percentage // 0) | floor) as $ctx
   | .prompt_cache as $pc
@@ -68,10 +82,14 @@ printf '%s' "$input" | jq -r --argjson now "$(date +%s)" --argjson total "$total
 
   | (if ($pc.misses // 0) > 0 then " " + ("miss \($pc.misses)" | bad) else "" end) as $miss
   | (if .session_name then (.session_name | name) + $s else "" end) as $title
+  | ([quota_entry("5h"; .rate_limits.five_hour),
+      quota_entry("7d"; .rate_limits.seven_day)]
+     | if length > 0 then $s + join(" · " | dim) else "" end) as $quota
 
   | $title
   + $m
   + $s + $ctxs
   + $s + $cache + $miss + " " + $ttlinfo
   + $s + ($total | human) + (" tok" | dim) + (" ($\(.cost.total_cost_usd // 0 | money))" | dim)
+  + $quota
 '

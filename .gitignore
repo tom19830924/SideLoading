@@ -1,18 +1,40 @@
+# Swift / Xcode / 建置產物
 .build/
-
-# Xcode 與 SwiftPM 的個人設定（視窗佈局、中斷點、scheme 排序）
-xcuserdata/
 .swiftpm/
-
-.agentmux/
-.vscode/
+xcuserdata/
 dist/
+
+# Python
 __pycache__/
 *.pyc
+
+# AI 代理本機設定與狀態（採白名單，僅追蹤專案共用檔）
+# - Claude Code
+.claude/*
+!.claude/settings.json
+!.claude/statusline.sh
+
+# - Codex
+.codex/*
+!.codex/statusline.sh
+
+# - Antigravity / 共用代理腳本
+.agents/*
+!.agents/statusline.sh
+
+# - AgentMux 與本機 MCP 設定
+.agentmux/
+.mcp.json
+
+# 編輯器與系統
+.vscode/
 .DS_Store
+
+# 憑證、私鑰、描述檔與 IPA（嚴禁上傳）
 *.ipa
 *.app
 *.mobileprovision
+*.provisionprofile
 *.p12
 *.pfx
 *.key
