@@ -11,7 +11,7 @@ struct ReceiptView: View {
             if let date = receipt.expirationDate {
                 Text("簽署到期：\(date.formatted(date: .abbreviated, time: .shortened))")
             }
-            Text("到期時間由你提供的描述檔決定；重新安裝不會改變它的到期日。")
+            Text("到期時間由本次簽署的描述檔決定；到期前重新申請新描述檔並以相同 Bundle ID 重簽安裝即可續期。")
                 .font(.callout).foregroundStyle(.secondary)
             Text("重簽 IPA：\(receipt.output)").font(.caption).textSelection(.enabled)
             Button("在 Finder 顯示重簽 IPA", systemImage: "folder") {

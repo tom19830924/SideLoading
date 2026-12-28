@@ -235,6 +235,65 @@ struct NativeSigningTests {
         #expect(!FileManager.default.fileExists(
             atPath: folder.appendingPathComponent("Rejected.ipa").path))
     }
+
+    @Test("使用指定鑰匙圈身份直接重簽並通過嚴格驗證")
+    func resignUsingIdentitySignsAndVerifies() throws {
+        let (ipa, profile) = try makeArchiveAndProfile()
+        let output = folder.appendingPathComponent("KeychainSigned.ipa")
+        let originalBytes = try Data(contentsOf: ipa)
+        let keychainURL = folder.appendingPathComponent("existing.keychain-db")
+        let signing = try SigningKeychain(at: keychainURL, certificate: p12, password: secret)
+        defer { signing.destroy() }
+
+        let result = try Resigner.resignUsingIdentity(
+            source: ipa,
+            identity: identity,
+            keychain: signing.url,
+            profile: profile,
+            output: output
+        )
+
+        #expect(result.bundleID == "example.resigned")
+        let extracted = try scratch.directory("extracted-keychain")
+        let app = try IPAArchive.extract(output, into: extracted)
+        try Subprocess.runChecked(["/usr/bin/codesign", "--verify", "--deep", "--strict", app.path])
+        #expect(try Data(contentsOf: ipa) == originalBytes)
+    }
+
+    @Test("使用鑰匙圈身份重簽時拒絕不在描述檔內的憑證指紋")
+    func resignUsingIdentityRejectsMismatchedCertificate() throws {
+        let (ipa, profile) = try makeArchiveAndProfile()
+        let output = folder.appendingPathComponent("Mismatch.ipa")
+        let wrongIdentity = String(repeating: "F", count: 40)
+
+        expectFailure("憑證") {
+            _ = try Resigner.resignUsingIdentity(
+                source: ipa,
+                identity: wrongIdentity,
+                keychain: nil,
+                profile: profile,
+                output: output
+            )
+        }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+    }
+
+    @Test("使用鑰匙圈身份重簽時拒絕格式無效的身份字串")
+    func resignUsingIdentityRejectsInvalidIdentityFormat() throws {
+        let (ipa, profile) = try makeArchiveAndProfile()
+        let output = folder.appendingPathComponent("InvalidID.ipa")
+
+        expectFailure("憑證") {
+            _ = try Resigner.resignUsingIdentity(
+                source: ipa,
+                identity: "not-a-sha1",
+                keychain: nil,
+                profile: profile,
+                output: output
+            )
+        }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+    }
 }
 
 extension Subprocess.Result {

@@ -53,7 +53,25 @@ public enum Resigner {
         source: URL, certificate: URL, profile: URL, output: URL,
         extensionProfiles: [String: URL] = [:], force: Bool = false
     ) throws {
-        let inputs = [source, certificate, profile] + extensionProfiles.values.sorted { $0.path < $1.path }
+        try checkPaths(source: source, certificate: Optional(certificate), profile: profile,
+                       output: output, extensionProfiles: extensionProfiles, force: force)
+    }
+
+    /// Checks inputs and output when signing with an existing keychain identity (no P12 file).
+    public static func checkPaths(
+        source: URL, profile: URL, output: URL,
+        extensionProfiles: [String: URL] = [:], force: Bool = false
+    ) throws {
+        try checkPaths(source: source, certificate: nil, profile: profile,
+                       output: output, extensionProfiles: extensionProfiles, force: force)
+    }
+
+    private static func checkPaths(
+        source: URL, certificate: URL?, profile: URL, output: URL,
+        extensionProfiles: [String: URL] = [:], force: Bool = false
+    ) throws {
+        var inputs = [source, profile] + extensionProfiles.values.sorted { $0.path < $1.path }
+        if let certificate { inputs.insert(certificate, at: 1) }
         for path in inputs {
             var isDirectory: ObjCBool = false
             guard FileManager.default.fileExists(atPath: path.path, isDirectory: &isDirectory),
@@ -64,8 +82,10 @@ public enum Resigner {
         guard source.pathExtension.lowercased() == "ipa" else {
             throw ResignError("輸入檔案必須是 .ipa。")
         }
-        guard ["p12", "pfx"].contains(certificate.pathExtension.lowercased()) else {
-            throw ResignError("請提供包含憑證與私鑰的 .p12 或 .pfx。")
+        if let certificate {
+            guard ["p12", "pfx"].contains(certificate.pathExtension.lowercased()) else {
+                throw ResignError("請提供包含憑證與私鑰的 .p12 或 .pfx。")
+            }
         }
         let target = output.absoluteURL
         guard target.pathExtension.lowercased() == "ipa" else {
@@ -129,6 +149,11 @@ public enum Resigner {
 
     // MARK: - Re-signing
 
+    private enum SigningCredential {
+        case pkcs12(certificate: URL, password: String)
+        case existingIdentity(sha1: String, keychain: URL?)
+    }
+
     public static func resign(
         source: URL,
         certificate: URL,
@@ -147,8 +172,79 @@ public enum Resigner {
         selectIdentity: @Sendable (URL, [ProvisioningProfile]) throws -> String = SigningPlan.selectIdentity,
         onProgress: @Sendable (String) -> Void = { _ in }
     ) throws -> ResignResult {
+        try performResign(
+            source: source,
+            credential: .pkcs12(certificate: certificate, password: password),
+            profile: profile,
+            output: requestedOutput,
+            extensionProfiles: extensionProfiles,
+            bundleIdentifier: bundleIdentifier,
+            appGroups: appGroups,
+            omitting: omissions,
+            device: device,
+            force: force,
+            selectIdentity: selectIdentity,
+            onProgress: onProgress)
+    }
+
+    /// Re-signs an IPA using an identity already present in a keychain.
+    ///
+    /// Pass `keychain: nil` to sign with an identity from the user's keychain search list
+    /// without modifying any keychain, or a throwaway keychain URL for isolated tests.
+    public static func resignUsingIdentity(
+        source: URL,
+        identity: String,
+        keychain: URL? = nil,
+        profile: URL,
+        output requestedOutput: URL? = nil,
+        extensionProfiles: [String: URL] = [:],
+        bundleIdentifier: String? = nil,
+        appGroups: [String: String] = [:],
+        omitting omissions: Set<String> = [],
+        device: String? = nil,
+        force: Bool = false,
+        onProgress: @Sendable (String) -> Void = { _ in }
+    ) throws -> ResignResult {
+        let normalized = identity.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard normalized.wholeMatch(of: /[A-F0-9]{40}/) != nil else {
+            throw ResignError("簽署憑證指紋格式無效，請重新選擇有效的本機鑰匙圈憑證。")
+        }
+        return try performResign(
+            source: source,
+            credential: .existingIdentity(sha1: normalized, keychain: keychain),
+            profile: profile,
+            output: requestedOutput,
+            extensionProfiles: extensionProfiles,
+            bundleIdentifier: bundleIdentifier,
+            appGroups: appGroups,
+            omitting: omissions,
+            device: device,
+            force: force,
+            selectIdentity: SigningPlan.selectIdentity,
+            onProgress: onProgress)
+    }
+
+    private static func performResign(
+        source: URL,
+        credential: SigningCredential,
+        profile: URL,
+        output requestedOutput: URL?,
+        extensionProfiles: [String: URL],
+        bundleIdentifier: String?,
+        appGroups: [String: String],
+        omitting omissions: Set<String>,
+        device: String?,
+        force: Bool,
+        selectIdentity: @Sendable (URL, [ProvisioningProfile]) throws -> String,
+        onProgress: @Sendable (String) -> Void
+    ) throws -> ResignResult {
         let output = outputPath(for: source, requested: requestedOutput, force: force)
-        try checkPaths(source: source, certificate: certificate, profile: profile,
+        let certificateURL: URL?
+        switch credential {
+        case .pkcs12(let certificate, _): certificateURL = certificate
+        case .existingIdentity: certificateURL = nil
+        }
+        try checkPaths(source: source, certificate: certificateURL, profile: profile,
                        output: output, extensionProfiles: extensionProfiles, force: force)
         try Entitlements.validatedOmissions(omissions)
 
@@ -190,23 +286,23 @@ public enum Resigner {
             }
         }
 
-        onProgress("匯入暫存鑰匙圈並使用 codesign 重簽…")
-        let keychain = try SigningKeychain(at: work.appendingPathComponent("signing.keychain-db"),
-                                           certificate: certificate, password: password)
-        defer { keychain.destroy() }
-        let identity = try selectIdentity(keychain.url, plan.records.map(\.profile))
-        // Re-check every profile now that the certificate is known.
-        for record in plan.records {
-            do {
-                try record.profile.validate(identifier: record.newIdentifier, device: device,
-                                            desired: record.entitlements, certificate: identity)
-            } catch let error as ResignError {
-                throw ResignError("\(record.bundle.name)：\(error.message)")
-            }
+        switch credential {
+        case .pkcs12(let certificate, let password):
+            onProgress("匯入暫存鑰匙圈並使用 codesign 重簽…")
+            let keychain = try SigningKeychain(at: work.appendingPathComponent("signing.keychain-db"),
+                                               certificate: certificate, password: password)
+            defer { keychain.destroy() }
+            let identity = try selectIdentity(keychain.url, plan.records.map(\.profile))
+            try validateCertificate(identity, in: plan, device: device)
+            try CodeSign.apply(plan, app: app, workingDirectory: signingWork,
+                               identity: identity, keychain: keychain.url, onProgress: onProgress)
+            keychain.destroy()
+        case .existingIdentity(let identity, let keychain):
+            onProgress("使用本機鑰匙圈憑證與 codesign 重簽…")
+            try validateCertificate(identity, in: plan, device: device)
+            try CodeSign.apply(plan, app: app, workingDirectory: signingWork,
+                               identity: identity, keychain: keychain, onProgress: onProgress)
         }
-        try CodeSign.apply(plan, app: app, workingDirectory: signingWork,
-                           identity: identity, keychain: keychain.url, onProgress: onProgress)
-        keychain.destroy()
 
         onProgress("簽章檢查通過，封裝 IPA…")
         try publish(archiveRoot, to: output, force: force)
@@ -220,6 +316,17 @@ public enum Resigner {
             requiresDeveloperMode: application.entitlements["get-task-allow"]?.isTruthy ?? false,
             expires: iso8601(plan.expiry),
             extensionCount: plan.extensionCount)
+    }
+
+    private static func validateCertificate(_ identity: String, in plan: SigningPlan, device: String?) throws {
+        for record in plan.records {
+            do {
+                try record.profile.validate(identifier: record.newIdentifier, device: device,
+                                            desired: record.entitlements, certificate: identity)
+            } catch let error as ResignError {
+                throw ResignError("\(record.bundle.name)：\(error.message)")
+            }
+        }
     }
 
     // MARK: - Publishing

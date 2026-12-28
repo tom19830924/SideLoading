@@ -208,4 +208,17 @@ struct ProfileTests {
     func skipsDeviceCheckWhenUnspecified() throws {
         try ProfileTests.profile().validate(identifier: "example.test", device: nil, desired: [:])
     }
+
+    @Test("無 P12 路徑檢查仍拒絕覆蓋原始 IPA")
+    func checkPathsWithoutCertificateProtectsSourceIPA() throws {
+        let scratch = try Scratch()
+        let ipa = scratch.url.appendingPathComponent("App.ipa")
+        let profile = scratch.url.appendingPathComponent("App.mobileprovision")
+        try Data("ipa".utf8).write(to: ipa)
+        try Data("profile".utf8).write(to: profile)
+
+        expectFailure("不能覆蓋") {
+            try Resigner.checkPaths(source: ipa, profile: profile, output: ipa, force: true)
+        }
+    }
 }
