@@ -1,12 +1,12 @@
 # SideLoading 開發規範
 
-SideLoading 是 Apple Silicon macOS（14+）上的本機 IPA 重簽與 USB 安裝工具。這份規範適用於整個專案，供所有 AI 開發代理與貢獻者共用。
+SideLoading 是 Apple Silicon macOS（14+）上的本機 IPA 重簽與 USB 安裝圖形介面工具（`SideLoading.app`）。這份規範適用於整個專案，供所有 AI 開發代理與貢獻者共用。
 
 ## 專案定位與架構邊界
 
-- **`CLI/`（`ResignKit` + `resign-ipa`）是核心重簽工具**：所有 IPA 檢查、描述檔驗證、權限改寫、暫存鑰匙圈、Mach-O 檢查、ZIP 封裝與 `codesign` 流程都集中在此。`resign-ipa` 必須維持單一 arm64 執行檔，不依賴 Xcode 或任何額外執行環境。
-- **`App/`（`SideLoading.app`）本質上是 GUI 前端與 USB 安裝介面**：重簽與檢查直接呼叫 `ResignKit`，**不得在 GUI 層重複實作或分叉重簽邏輯**。內附 Python（`App/Sources/Resources/device_backend.py`）只負責 USB 裝置探索與安裝傳輸。
-- **`Tools/` 與 `build_app.sh`**：負責內附 Python 執行環境準備、Release 建置、產物驗證與發佈打包。
+- **`App/`（`SideLoading.app`）是 GUI 前端、Xcode 描述檔輔助與 USB 安裝介面**：重簽與 IPA 基本檢查透過 Swift Package Manager 依賴獨立專案 [ResignIPA](https://github.com/tom19830924/ResignIPA)（`ResignKit`），**不得在 GUI 層重複實作或分叉重簽邏輯**。內附 Python（`App/Sources/Resources/device_backend.py`）只負責 USB 裝置探索與安裝傳輸。
+- **重簽核心與 CLI 獨立維護於 `ResignIPA`**：任何核心重簽邏輯、描述檔驗證、權限改寫、暫存鑰匙圈、Mach-O／ZIP 檢查或 `codesign` 流程的修改，應在 `ResignIPA` 專案完成並發佈新版本 tag 後，再於本專案更新 SwiftPM 套件版本。
+- **`Tools/` 與 `build_app.sh`**：負責內附 Python 執行環境準備、簽章、Release 建置與產物驗證。
 
 ## 開始工作前
 
@@ -29,48 +29,41 @@ SideLoading 是 Apple Silicon macOS（14+）上的本機 IPA 重簽與 USB 安�
 2. **Green｜最小實作**：只寫足以讓目標測試通過的程式碼，再重跑同一目標測試確認通過。
 3. **Refactor｜整理設計**：在測試通過的前提下改善命名、消除重複與職責切分。每次小改後重跑相關測試，完成後執行受影響範圍的完整測試。
 
-例如，修復描述檔權限比對或 `ALTAppGroups` 改寫的缺陷時，先在暫存目錄用合成 bundle／plist 建立能重現該情境的失敗測試，確認錯誤訊息或改寫結果與預期落差，再修改 `ResignKit` 讓測試通過，而不是只驗證流程沒拋錯。
-
 **純重構**前先執行完整測試確認基準全數通過。若既有行為缺少覆蓋，先補上特性測試（characterization tests）並在原始實作上驗證通過。重構期間維持外部行為，不刻意製造失敗；若要改變行為，另開一輪 TDD。
 
 ## 測試方式
 
-使用 Swift Testing（`CLI/Tests/ResignKitTests/`、`App/Tests/`）與 Python `unittest`（`App/Tests/Python/`），驗證可觀察到的行為，涵蓋正常、錯誤與邊界情境。不得刪除、跳過或弱化測試來讓測試通過。
+使用 Swift Testing（`App/Tests/`）與 Python `unittest`（`App/Tests/Python/`），驗證可觀察到的行為，涵蓋正常、錯誤與邊界情境。不得刪除、跳過或弱化測試來讓測試通過。
 
 | 測試範圍 | 執行指令 |
 | --- | --- |
-| `ResignKit` 單一測試／Suite | `swift test --package-path CLI --filter <名稱>` |
-| `ResignKit` 邏輯與封裝測試 | `swift test --package-path CLI` |
-| `ResignKit` 原生簽署測試（`security` / `codesign`） | `SIDELOADING_RUN_NATIVE_TESTS=1 swift test --package-path CLI` |
-| Python USB 裝置與發佈腳本測試 | `App/.build/Runtime/bin/python3 -I -B -m unittest discover -s App/Tests/Python -v` |
+| Python USB 裝置與內附環境測試 | `App/.build/Runtime/bin/python3 -I -B -m unittest discover -s App/Tests/Python -v` |
 | GUI App Swift 測試 | `xcodebuild test -project App/SideLoading.xcodeproj -scheme SideLoading -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/CI ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=-` |
-| Release 建置與產物檢查 | `./build_app.sh`（僅 CLI 可用 `swift build --package-path CLI -c release`） |
+| Release 建置與產物檢查 | `./build_app.sh` |
 
-- 只要更動到簽署、鑰匙圈、描述檔解析、權限或封裝流程，完成前必須跑過 `SIDELOADING_RUN_NATIVE_TESTS=1` 的原生簽署測試。
 - 篩選執行時使用實際的 Suite 或測試函式名稱，確認輸出中確實執行了目標測試。
 
 ## 程式碼設計
 
-- **邏輯收斂在 `ResignKit`**：`ResignIPACLI` 只負責命令列參數解析、密碼讀取與輸出格式；`SideLoading.app` 只負責 UI 狀態、檔案挑選與呼叫 `ResignKit`／USB 後端。
-- **最小依賴與獨立產物**：CLI 僅保留必要依賴（`ZIPFoundation`、`swift-argument-parser`），`resign-ipa` 產物不得連結 `/usr/lib/` 與 `/System/` 以外的動態函式庫。
+- **GUI 層保持精簡**：`SideLoading.app` 只負責 UI 狀態、檔案挑選、Xcode 本機憑證／描述檔輔助，以及呼叫 `ResignKit`／USB 後端。
 - **Swift 6 嚴格並行**：維持 `Sendable` 與 `@MainActor` 邊界清楚；用型別表達有效狀態，避免不必要的強制解包與強制轉型。
-- **語言與相容性**：使用者訊息（CLI 輸出、錯誤提示、GUI 文字）維持繁體中文且清楚說明可採行的修正方式；程式碼命名與註解使用英文。變更 CLI 參數或 `--json` 逐行事件格式時，維持向後相容並同步更新呼叫端與文件。
-- **版本號同步**：調整版號時，必須同時更新 `App/Sources/Info.plist` 的 `CFBundleShortVersionString` 與 `CLI/Sources/ResignIPACLI/ResignCommand.swift` 的 `toolVersion`（`Tools/prepare_release.py --check` 會檢查兩者一致）。
+- **語言與錯誤顯示**：使用者訊息（GUI 文字、錯誤提示）維持繁體中文且清楚說明可採行的修正方式；系統／Apple 原始錯誤訊息須完整保留呈現；程式碼命名與註解使用英文。
+- **版本號管理**：發佈新版本時，更新 `App/Sources/Info.plist` 的 `CFBundleShortVersionString` 與 git tag 一致（`release.yml` 會驗證）。
 
 ## 憑證、描述檔與敏感資料安全
 
 - **嚴禁上傳敏感與本機資產**：任何憑證、私鑰、描述檔與 IPA 都不得提交或推送到遠端（包含 `.p12`、`.pfx`、`.mobileprovision`、`.provisionprofile`、`.cer`、`.pem`、`.key`、`.ipa`、`.app`），也不得在程式碼、測試、commit 訊息、PR 說明或文件中寫入真實憑證指紋、私鑰、密碼、裝置 UDID 或個人 Team ID。
 - **禁止無差別 `git add`**：準備提交時一律明確指定檔案路徑，不可使用 `git add -A` 或 `git add .`；提交前必須檢查 `git status` 與 `git diff --cached`，確認沒有誤加入未忽略的憑證、描述檔（例如 `.provisionprofile`）或 IPA。
 - **測試完全隔離**：
-  - 測試只能使用暫存目錄（`Scratch`）、合成資料或拋棄式自簽憑證（參考 `NativeSigningTests`）。
-  - 嚴禁在測試中讀取專案根目錄下的真實 `.p12`、描述檔或 `.ipa`，嚴禁操作實體 iPhone／iPad，也嚴禁修改使用者的系統／登入鑰匙圈或憑證信任設定（簽署測試一律使用暫存 keychain 並在結束後銷毀）。
-- **密碼與機密不落地**：P12 密碼不得出現在命令列參數、日誌、錯誤訊息、JSON 事件或測試輸出中；環境變數與 UI 欄位中的密碼於使用後應立即清除。
-- **原檔保護與原子輸出**：重簽必須在暫存工作副本上執行，永遠不可修改或覆蓋原始 `.ipa`、憑證與描述檔；產出 IPA 須先封裝到暫存檔再以原子方式發布，預設不覆蓋既有檔案（除非明確加上 `--force`）。
+  - 測試只能使用暫存目錄或合成資料。
+  - 嚴禁在測試中讀取專案根目錄下的真實 `.p12`、描述檔或 `.ipa`，嚴禁操作實體 iPhone／iPad，也嚴禁修改使用者的系統／登入鑰匙圈或憑證信任設定。
+- **密碼與機密不落地**：P12 密碼不得出現在日誌、錯誤訊息、偏好設定或測試輸出中；UI 欄位中的密碼於使用後應立即清除。
+- **原檔保護**：永遠不可修改或覆蓋原始 `.ipa`、憑證與描述檔。
 
 ## 程式碼變更完成前
 
 - [ ] 新功能或 Bug 修復已依 TDD 驗證目標測試先因預期原因失敗，再通過；純重構已確認前後行為一致。
-- [ ] 相關測試與受影響模組的完整測試皆已通過（涉及簽署核心時含 `SIDELOADING_RUN_NATIVE_TESTS=1`）。
+- [ ] 相關測試與受影響模組的完整測試皆已通過（Python 測試與 GUI Swift 測試）。
 - [ ] 已檢查 `git status` 與 `git diff`，確認變更範圍聚焦，且無任何憑證、描述檔、IPA、密碼或本機設定混入。
-- [ ] 若影響 CLI 用法、選項、版本或建置方式，已同步更新 `README.md` 及相關腳本。
+- [ ] 若影響 App 用法、版本或建置方式，已同步更新 `README.md` 及相關腳本。
 - [ ] 向使用者清楚說明修改內容、實際執行的測試指令與結果；若有未執行的檢查、失敗或限制，明確列出原因與影響。

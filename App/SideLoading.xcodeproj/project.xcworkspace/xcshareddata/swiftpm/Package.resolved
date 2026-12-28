@@ -1,6 +1,15 @@
 {
-  "originHash" : "399e2b60f10dbf6fa1248fbf5113beedf5efc61a32f61665c696e67f01cc9f58",
+  "originHash" : "7f26f9e8446beb49bcd14768829fb46f0ee3569c6788af086dda3f980588eb1d",
   "pins" : [
+    {
+      "identity" : "resignipa",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tom19830924/ResignIPA.git",
+      "state" : {
+        "revision" : "05b4323d4fe8f277096581ae8847e588dbb7bdac",
+        "version" : "0.4.0"
+      }
+    },
     {
       "identity" : "swift-argument-parser",
       "kind" : "remoteSourceControl",

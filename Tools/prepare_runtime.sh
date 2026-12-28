@@ -11,7 +11,7 @@ cd "${0:A:h}/../App"
 # most people get uv — off the list of things you must install before building.
 #
 # This runtime exists only so the app can talk to a phone over USB. Re-signing
-# is compiled into the CLI and needs none of it.
+# is handled natively by ResignKit and needs none of it.
 python_version="3.12.12"
 release="20251014"
 archive="cpython-${python_version}+${release}-aarch64-apple-darwin-install_only.tar.gz"
