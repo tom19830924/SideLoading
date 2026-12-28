@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 
-if [[ ! -d App/SideLoading.xcodeproj || ! -d CLI ]]; then
+if [[ ! -d App/SideLoading.xcodeproj ]]; then
     print -u2 "請在 SideLoading 專案根目錄執行：./build_app.sh"
     exit 1
 fi
@@ -54,28 +54,4 @@ mkdir -p dist
 /bin/rm -rf "$output_app"
 /bin/mv "$staging_app" "$output_app"
 
-# The command-line tool is a single compiled binary with no runtime of its own.
-if ! /usr/bin/xcrun swift build --package-path CLI -c release --arch arm64 >"$build_log" 2>&1; then
-    print -u2 "CLI 建置失敗。以下是最後 60 行記錄："
-    /usr/bin/tail -n 60 "$build_log" >&2
-    exit 1
-fi
-cli_binary="$(/usr/bin/xcrun swift build --package-path CLI -c release --arch arm64 --show-bin-path)/resign-ipa"
-[[ -x "$cli_binary" ]] || { print -u2 "找不到建置完成的 resign-ipa"; exit 1; }
-
-architectures="$(/usr/bin/lipo -archs "$cli_binary")"
-[[ "$architectures" == "arm64" ]] || { print -u2 "CLI 不是 arm64-only：$architectures"; exit 1; }
-
-# Nothing outside the system may be required at runtime.
-if /usr/bin/otool -L "$cli_binary" | /usr/bin/grep -qvE '^\s|:$|/usr/lib/|/System/'; then
-    print -u2 "CLI 連結了系統以外的函式庫："
-    /usr/bin/otool -L "$cli_binary" >&2
-    exit 1
-fi
-
-/bin/cp "$cli_binary" dist/resign-ipa
-/bin/chmod 755 dist/resign-ipa
-/bin/cp README.md dist/README.md
-/bin/cp LICENSE dist/LICENSE
-
-print "完成：dist/（SideLoading.app 與 resign-ipa，Apple Silicon / Release）"
+print "完成：dist/SideLoading.app（Apple Silicon / Release）"

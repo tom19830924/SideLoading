@@ -3,9 +3,6 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [main]
-  workflow_call:
 
 permissions:
   contents: read
@@ -37,10 +34,6 @@ jobs:
       - name: Prepare bundled Python
         if: steps.cache-runtime.outputs.cache-hit != 'true'
         run: ./Tools/prepare_runtime.sh
-      - name: Run resigning tests
-        env:
-          SIDELOADING_RUN_NATIVE_TESTS: "1"
-        run: swift test --package-path CLI
       - name: Run device and release tests
         run: App/.build/Runtime/bin/python3 -I -B -m unittest discover -s App/Tests/Python -v
       - name: Run Swift tests
