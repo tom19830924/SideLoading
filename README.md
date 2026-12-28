@@ -12,7 +12,25 @@ Apple Silicon macOS（14+）上的 iOS IPA 本機重簽與 USB 安裝工具（**
 
 ## 使用方式
 
-從 [GitHub Releases](https://github.com/tom19830924/SideLoading/releases) 下載，或開啟建置好的 `dist/SideLoading.app`：
+### 透過 Homebrew 安裝（推薦）
+
+```sh
+brew install --cask tom19830924/tap/sideloading
+```
+
+更新與移除：
+
+```sh
+brew update && brew upgrade --cask tom19830924/tap/sideloading
+brew uninstall --cask tom19830924/tap/sideloading
+```
+
+> `SideLoading.app` 為本機 ad-hoc 簽章（未經 Apple 公證），首次開啟若遭 macOS 阻擋，請執行：
+> ```sh
+> xattr -dr com.apple.quarantine /Applications/SideLoading.app
+> ```
+
+也可直接從 [GitHub Releases](https://github.com/tom19830924/SideLoading/releases) 下載，或開啟建置好的 `dist/SideLoading.app`：
 
 1. 拖入或選取原始 `.ipa`，並透過 USB 連接已信任此電腦的 iPhone／iPad（開發簽章需於手機開啟「開發者模式」）。
 2. 選擇 **Xcode 自動**（選取本機開發者憑證與 Team，輸入目標 Bundle ID 後點「向 Xcode 申請／更新描述檔」或「從 Xcode 自動配對」），或切換為 **手動 P12**（選取 `.p12`／`.pfx`、輸入密碼與描述檔）。
