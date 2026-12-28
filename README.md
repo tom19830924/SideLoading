@@ -2,35 +2,41 @@
 
 macOS 上的 IPA 重簽與 USB 安裝工具，提供 **SideLoading.app** 圖形介面與 **resign-ipa** 命令列工具。
 
-你提供原始 IPA、P12／PFX 憑證與描述檔，工具在 Mac 本機完成重簽，保留原始檔並產生新的 IPA。App 可接著將重簽的 IPA 安裝到 iPhone／iPad；命令列工具預設只重簽並輸出檔案。
+工具在 Mac 本機完成 IPA 重簽，永遠保留原始檔並產生新的 IPA。App 可接著透過 USB 將重簽後的 IPA 安裝到 iPhone／iPad；命令列工具預設只重簽並輸出檔案。
 
-命令列工具是單一執行檔，不需要任何額外的執行環境。App 另外內附 Python 與手機通訊套件，用於透過 USB 安裝。兩者執行時都不需要安裝 Xcode 或登入 Apple 帳號；本工具不會申請憑證、App ID 或描述檔。
+- **`resign-ipa`（CLI）與 GUI「手動 P12 模式」**：單一執行檔（CLI 不需要額外執行環境），執行時完全不需要安裝 Xcode 或登入 Apple 帳號；使用你自備的 `.p12`／`.pfx` 與 `.mobileprovision` 離線重簽。
+- **GUI「Xcode 自動模式」（選用）**：若你的 Mac 已安裝完整版 Xcode、登入 Apple 帳號並透過 Xcode 建好一張 `Apple Development` 憑證，SideLoading.app 可唯讀使用本機登入鑰匙圈的開發者憑證（免匯出 P12、免輸密碼），並在背景呼叫 `xcodebuild` 一次申請／更新主 App 與所有 Extension 的描述檔並自動配對（只建置、絕不安裝空白 App 至手機，也不收集 Apple 帳密）。
 
-支援 **Apple Silicon Mac、macOS 14 或更新版本**。使用前請準備：
+支援 **Apple Silicon Mac、macOS 14 或更新版本**。
 
-- 開發者提供的未加密 `.ipa`。
-- 包含簽署憑證及私鑰的 `.p12`／`.pfx`，以及檔案密碼（若有）。
-- 符合憑證、App ID、必要權限及目標裝置的 `.mobileprovision`。含 Extension 的 IPA 可能需要額外描述檔。
+- **使用 Xcode 自動模式前**（僅一次性準備）：
+  1. 安裝完整版 Xcode 並完成首次啟動設定。
+  2. 開啟 Xcode「設定 → Accounts」登入 Apple 帳號（免費個人帳號或付費開發者帳號皆可）。
+  3. 在該帳號點選「Manage Certificates…」，確認已建立一張 `Apple Development` 憑證。
+- **使用手動 P12 模式／CLI 前**：
+  - 開發者提供的未加密 `.ipa`。
+  - 包含簽署憑證及私鑰的 `.p12`／`.pfx`，以及檔案密碼（若有）。
+  - 符合憑證、App ID、必要權限及目標裝置的 `.mobileprovision`。含 Extension 的 IPA 可能需要額外描述檔。
 
-不支援 App Store 加密 IPA、Watch App、App Clip 或含符號連結的 IPA。重新簽署不會延長描述檔的有效期限。
+不支援 App Store 加密 IPA、Watch App、App Clip 或含符號連結的 IPA。使用既有描述檔重新簽署不會延長其有效期限；若需續期，請先取得新的描述檔（或透過 Xcode 自動模式更新描述檔）再以相同 Bundle ID 重簽安裝。
 
 ## 手動建置 App 與 CLI
 
 ### 建置需求
 
 - Apple Silicon Mac、macOS 14+。
-- 完整 Xcode 與 Swift 6.2+，並完成 Xcode 首次啟動設定。
+- 完整 Xcode 與 Swift 6.0+，並完成 Xcode 首次啟動設定。
 - 第一次建置時需要網路：SwiftPM 取得 CLI 的依賴，建置流程下載 App 內附的 Python。
 
 ### 專案結構
 
 ```
 App/     SideLoading.app 的原始碼、測試與內附 Python
-CLI/     resign-ipa 的 Swift package
+CLI/     resign-ipa 的 Swift package（含核心庫 ResignKit）
 Tools/   建置、打包與發佈輔助
 ```
 
-重簽邏輯全部在 `CLI/`，App 以 Swift package 的形式依賴它。`App/` 裡的 Python 只負責透過 USB 與手機溝通。
+核心重簽邏輯全部集中在 `CLI/`（`ResignKit`），App 直接以 Swift package 依賴它。`App/` 裡的內附 Python 只負責透過 USB 與手機溝通。
 
 ### 建置步驟
 
@@ -40,8 +46,6 @@ Tools/   建置、打包與發佈輔助
 git clone https://github.com/tom19830924/SideLoading.git
 cd SideLoading
 ```
-
-如果已下載專案，直接切換到該目錄即可；例如目前這台 Mac 的專案位置是 `/Users/tom/workspace/SideLoading`。
 
 執行：
 
@@ -55,10 +59,10 @@ cd SideLoading
 
 ### 產物位置
 
-| 產物 | 專案內位置 | 以目前這台 Mac 為例 |
-| --- | --- | --- |
-| GUI App | `dist/SideLoading.app` | `/Users/tom/workspace/SideLoading/dist/SideLoading.app` |
-| CLI 執行檔 | `dist/resign-ipa` | `/Users/tom/workspace/SideLoading/dist/resign-ipa` |
+| 產物 | 專案內位置 |
+| --- | --- |
+| GUI App | `dist/SideLoading.app` |
+| CLI 執行檔 | `dist/resign-ipa` |
 
 CLI 的 `resign-ipa` 是單一執行檔，可以單獨搬移或分享。GUI 則需保留完整 `SideLoading.app`。
 
@@ -74,14 +78,24 @@ CLI 的 `resign-ipa` 是單一執行檔，可以單獨搬移或分享。GUI 則�
 open ./dist/SideLoading.app
 ```
 
-1. 選擇或拖入原始 IPA。
-2. 使用 USB 連接 iPhone／iPad，解鎖並在 Finder 與手機完成「信任此電腦」。開發用簽章需要時，請開啟手機的開發者模式。
-3. 按「重新整理」，選取目標手機。
-4. 選取 P12／PFX 並輸入密碼；沒有密碼則留空。
-5. 選取主 App 描述檔；含 Extension 時可分別指定對應描述檔。
-6. 按「簽署並安裝」。完成後可按「在 Finder 顯示重簽 IPA」，並在手機開啟 App 確認功能。
+#### 方式一：Xcode 自動模式（推薦，本機有安裝 Xcode）
 
-進階選項可指定 Bundle ID、App Group 對照及略過支援的額外權限。安裝失敗時，已成功重簽的 IPA 會保留，錯誤訊息會顯示檔案位置。
+1. 拖入或選取原始 `.ipa`。
+2. 使用 USB 連接 iPhone／iPad、解鎖並在 Finder 與手機完成「信任此電腦」，按「重新整理」選取目標手機（開發用簽章需在手機開啟「開發者模式」）。
+3. 步驟 3 選擇「Xcode 自動（鑰匙圈憑證）」，確認已選取對應的 `Apple Development` 憑證與 Team。
+4. 步驟 4 輸入目標 **Bundle ID**（例如 `com.yourname.app`）：
+   - 若 IPA 宣告了 App Groups 或額外權限（例如免費帳號不支援的「記憶體增額」），可先在畫面下方調整對照或勾選略過。
+   - 點選 **「向 Xcode 申請／更新描述檔」**，背景完成後會自動配對主 App 與所有 Extension 描述檔，並顯示到期日與 App Groups 下拉建議；若本機已有未過期描述檔，也可直接按 **「從 Xcode 自動配對」**。
+5. 按 **「簽署並安裝」**。完成後可按「在 Finder 顯示重簽 IPA」，並在手機開啟 App 確認功能。
+
+#### 方式二：手動 P12 模式（免 Xcode）
+
+1. 拖入或選取原始 `.ipa`，並透過 USB 連接、選取目標手機。
+2. 步驟 3 切到「手動選擇 P12／PFX」，選取 `.p12`／`.pfx` 並輸入密碼（無密碼可留空；密碼不會儲存）。
+3. 步驟 4 手動選取主 App 描述檔與各 Extension 描述檔（若本機有 Xcode，也可使用「從 Xcode 自動配對」輔助），必要時在畫面設定 App Groups 對照或勾選略過額外權限。
+4. 按 **「簽署並安裝」**。
+
+App 會記住非機密的常用設定（簽署模式、Bundle ID、Team ID、P12 路徑與各 IPA 對應的 App Groups／略過權限），**絕不儲存 P12 密碼或任何 Apple 帳密**。安裝失敗時，已成功重簽的 IPA 會保留，錯誤訊息會顯示檔案位置。
 
 ### CLI：重簽並輸出 IPA
 
@@ -95,20 +109,6 @@ open ./dist/SideLoading.app
 ```
 
 `--ipa` 指定原始 IPA，`--p12` 指定憑證與私鑰，`--profile` 指定主 App 描述檔。執行後依提示輸入 P12 密碼，輸入內容不會顯示；無密碼直接按 Enter。這個範例不需要連接手機。
-
-<details>
-<summary>使用目前專案檔案的完整路徑範例</summary>
-
-```sh
-/Users/tom/workspace/SideLoading/dist/resign-ipa \
-  --ipa "/Users/tom/workspace/SideLoading/JHenTai_8.0.18+344.ipa" \
-  --p12 "/Users/tom/workspace/SideLoading/憑證.p12" \
-  --profile "/Users/tom/workspace/SideLoading/961cfede-2142-4ea7-85a9-5f186c74fe78.mobileprovision"
-```
-
-請將檔案路徑換成你的實際位置。
-
-</details>
 
 預設在原始 IPA 同一個資料夾產生 `App-signed.ipa`；同名時使用 `App-signed-2.ipa`、`App-signed-3.ipa` 等名稱。可用 `--output "/path/to/output/App-signed.ipa"` 指定其他輸出位置，資料夾必須已存在。
 

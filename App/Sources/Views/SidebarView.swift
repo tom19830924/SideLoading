@@ -25,7 +25,7 @@ struct SidebarView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("有效期依描述檔決定", systemImage: "calendar.badge.clock")
                     .font(.callout).bold()
-                Text("到期前準備有效憑證與描述檔，再以相同 App ID 重簽安裝。原始 IPA 會保留。")
+                Text("到期前可使用「向 Xcode 申請／更新描述檔」或準備新描述檔，以相同 Bundle ID 重簽安裝即可續期。原始 IPA 會保留。")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Button("第一次使用", systemImage: "book") { model.showSetup = true }

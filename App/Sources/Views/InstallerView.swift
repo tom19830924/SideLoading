@@ -12,7 +12,7 @@ struct InstallerView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("把 App 帶到你的 iPhone").font(.title2).bold()
-                        Text("提供 IPA、P12 與描述檔 · 本機重簽 · USB 安裝")
+                        Text("支援 Xcode 自動憑證與描述檔，或手動 P12 · 本機重簽 · USB 安裝")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -37,7 +37,11 @@ struct InstallerView: View {
                                     Text(model.logs.joined(separator: "\n"))
                                         .font(.callout.monospaced()).textSelection(.enabled)
                                         .frame(maxWidth: .infinity, alignment: .leading)
-                                    Button("複製紀錄", systemImage: "doc.on.doc", action: model.copyLogs)
+                                    HStack(spacing: 10) {
+                                        Button("複製紀錄", systemImage: "doc.on.doc", action: model.copyLogs)
+                                        Button("清空作業紀錄", systemImage: "trash", action: model.clearLogs)
+                                            .accessibilityIdentifier("clearLogs")
+                                    }
                                 }.padding(.top, 12)
                             }.padding(.horizontal, 4)
                         }
