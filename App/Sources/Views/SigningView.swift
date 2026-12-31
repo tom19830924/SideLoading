@@ -17,7 +17,7 @@ struct SigningView: View {
                     .accessibilityIdentifier("targetBundleID")
 
                 HStack(spacing: 10) {
-                    Button("從 Xcode 自動配對", systemImage: "wand.and.stars", action: model.autoMatchXcodeProfilesAction)
+                    Button("掃描本機描述檔", systemImage: "doc.text.magnifyingglass", action: model.autoMatchXcodeProfilesAction)
                         .buttonStyle(.bordered)
                         .disabled(model.ipa == nil)
                         .accessibilityIdentifier("autoMatchProfiles")
@@ -45,20 +45,31 @@ struct SigningView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Label(
-                        model.mainProfileSummary?.name ?? model.profileURL?.lastPathComponent ?? "尚未選擇主 App 描述檔",
-                        systemImage: "doc.badge.gearshape"
-                    )
-                    .lineLimit(1).truncationMode(.middle)
-                    .help(model.profileURL?.path ?? "選擇主 App 的描述檔")
-                    Spacer()
-                    Button("選擇描述檔", systemImage: "folder", action: model.chooseProfile)
-                        .accessibilityIdentifier("chooseMainProfile")
-                }
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(
+                            model.mainProfileSummary?.name ?? model.profileURL?.lastPathComponent ?? "尚未選擇主 App 描述檔",
+                            systemImage: "doc.badge.gearshape"
+                        )
+                        .lineLimit(1).truncationMode(.middle)
+                        .help(model.profileURL?.path ?? "選擇主 App 的描述檔")
 
-                if let summary = model.mainProfileSummary {
-                    profileExpiryCaption(summary)
+                        if let summary = model.mainProfileSummary {
+                            profileExpiryCaption(summary)
+                        }
+                    }
+
+                    Spacer()
+
+                    VStack(alignment: .trailing, spacing: 6) {
+                        Button("選擇描述檔", systemImage: "folder", action: model.chooseProfile)
+                            .accessibilityIdentifier("chooseMainProfile")
+
+                        Button("在 Finder 顯示", systemImage: "arrow.up.forward.square", action: model.revealMainProfile)
+                            .disabled(!model.canRevealMainProfile)
+                            .help(model.profileURL.map { "在 Finder 中顯示：\($0.path)" } ?? "在 Finder 中開啟本機描述檔資料夾")
+                            .accessibilityIdentifier("revealMainProfile")
+                    }
                 }
 
                 if model.profileCertificateMismatch {

@@ -33,7 +33,7 @@ brew uninstall --cask tom19830924/tap/sideloading
 也可直接從 [GitHub Releases](https://github.com/tom19830924/SideLoading/releases) 下載，或開啟建置好的 `dist/SideLoading.app`：
 
 1. 拖入或選取原始 `.ipa`，並透過 USB 連接已信任此電腦的 iPhone／iPad（開發簽章需於手機開啟「開發者模式」）。
-2. 選擇 **Xcode 自動**（選取本機開發者憑證與 Team，輸入目標 Bundle ID 後點「向 Xcode 申請／更新描述檔」或「從 Xcode 自動配對」），或切換為 **手動 P12**（選取 `.p12`／`.pfx`、輸入密碼與描述檔）。
+2. 選擇 **Xcode 自動**（選取本機開發者憑證與 Team，輸入目標 Bundle ID 後點「向 Xcode 申請／更新描述檔」或「掃描本機描述檔」），或切換為 **手動 P12**（選取 `.p12`／`.pfx`、輸入密碼與描述檔）。
 3. 視需要設定 App Groups 對照或勾選略過不支援的權限，按 **「簽署並安裝」**。
 
 ## 手動建置

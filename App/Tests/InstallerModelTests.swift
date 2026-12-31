@@ -203,4 +203,100 @@ struct InstallerModelTests {
         model.clearLogs()
         #expect(model.logs.isEmpty)
     }
+
+    @Test func revealMainProfileSelectsExistingFileAndFallsBackToParentWhenDeleted() throws {
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("sideloading-reveal-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+
+        let profileFile = scratch.appendingPathComponent("sample.mobileprovision")
+        try Data("stub".utf8).write(to: profileFile)
+
+        var revealed: [FinderRevealTarget] = []
+        let model = InstallerModel(
+            profileDirectories: [],
+            finderRevealer: { revealed.append($0) }
+        )
+        model.profileURL = profileFile
+
+        #expect(model.canRevealMainProfile)
+        model.revealMainProfile()
+        #expect(revealed == [.selectFile(profileFile)])
+
+        try FileManager.default.removeItem(at: profileFile)
+        #expect(model.canRevealMainProfile)
+        model.revealMainProfile()
+        #expect(revealed == [.selectFile(profileFile), .openDirectory(scratch)])
+    }
+
+    @Test func revealMainProfileFallsBackToFirstExistingProfileDirectoryWhenUnselected() throws {
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("sideloading-reveal-dir-\(UUID().uuidString)", isDirectory: true)
+        let missingDir = scratch.appendingPathComponent("missing", isDirectory: true)
+        let existingDir = scratch.appendingPathComponent("existing", isDirectory: true)
+        try FileManager.default.createDirectory(at: existingDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+
+        var revealed: [FinderRevealTarget] = []
+        let model = InstallerModel(
+            profileDirectories: [missingDir, existingDir],
+            finderRevealer: { revealed.append($0) }
+        )
+
+        #expect(model.canRevealMainProfile)
+        model.revealMainProfile()
+        #expect(revealed == [.openDirectory(existingDir)])
+    }
+
+    @Test func revealMainProfileDisablesAndReportsWhenNoProfileOrDirectoryExists() {
+        let missingDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("sideloading-missing-\(UUID().uuidString)", isDirectory: true)
+        var revealed: [FinderRevealTarget] = []
+        let model = InstallerModel(
+            profileDirectories: [missingDir],
+            finderRevealer: { revealed.append($0) }
+        )
+
+        #expect(!model.canRevealMainProfile)
+        model.revealMainProfile()
+        #expect(revealed.isEmpty)
+        #expect(model.status.contains("找不到"))
+    }
+
+    @Test func revealExtensionProfileSelectsMatchedFile() throws {
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("sideloading-ext-reveal-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+
+        let extFile = scratch.appendingPathComponent("share.mobileprovision")
+        try Data("stub".utf8).write(to: extFile)
+
+        var revealed: [FinderRevealTarget] = []
+        let model = InstallerModel(
+            profileDirectories: [],
+            finderRevealer: { revealed.append($0) }
+        )
+        model.extensionProfiles["com.example.app.ShareExtension"] = extFile
+
+        model.revealExtensionProfile("com.example.app.ShareExtension")
+        #expect(revealed == [.selectFile(extFile)])
+    }
+
+    @Test func readinessPromptUsesLocalScanButtonTitleWhenXcodeIsAvailable() {
+        let model = InstallerModel(profileDirectories: [])
+        model.xcodeAvailable = true
+        model.environment = EnvironmentStatus(runtimeReady: true, devices: [
+            Device(id: "DEVICE", name: "Fixture", model: "iPhone", osVersion: "26.0", available: true,
+                   connected: true, developerMode: "enabled", transport: "USB")], warnings: [])
+        model.ipa = IPAInfo(name: "Fixture", bundleID: "example.fixture", version: "1.0", minimumOS: "17.0", size: 100,
+                            extensionCount: 0, extensions: [], healthRecordsRequested: false, optionalCapabilities: [],
+                            encrypted: false, fileName: "Fixture.ipa")
+        model.selectedDeviceID = "DEVICE"
+        model.certificateURL = URL(filePath: "/tmp/Fixture.p12")
+
+        #expect(model.readiness.contains("掃描本機描述檔"))
+        #expect(!model.readiness.contains("從 Xcode 自動配對"))
+    }
 }

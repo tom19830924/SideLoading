@@ -31,7 +31,7 @@ struct SetupGuide: View {
             GuideStep(
                 number: "4",
                 title: "取得描述檔並安裝",
-                text: "輸入目標 Bundle ID 後，可按「向 Xcode 申請／更新描述檔」於背景一次申請主 App 與所有 Extension 描述檔並自動配對（絕不安裝空白 App），或改按「從 Xcode 自動配對」／手動選擇 .mobileprovision。若有宣告 App Groups 或額外權限，可直接在畫面下拉配對或勾選略過，最後按「簽署並安裝」。"
+                text: "輸入目標 Bundle ID 後，可按「向 Xcode 申請／更新描述檔」於背景一次申請主 App 與所有 Extension 描述檔並自動配對（絕不安裝空白 App），或改按「掃描本機描述檔」／手動選擇 .mobileprovision。若有宣告 App Groups 或額外權限，可直接在畫面下拉配對或勾選略過，最後按「簽署並安裝」。"
             )
             Divider()
             Text("新的 IPA 預設放在來源資料夾，檔名加上 -signed；同名時自動加編號。安裝失敗時，已重簽的 IPA 仍會保留。")
