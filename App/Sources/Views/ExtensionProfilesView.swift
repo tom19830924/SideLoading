@@ -13,7 +13,7 @@ struct ExtensionProfilesView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(item.name).font(.callout).bold()
                         Text(item.bundleID).font(.caption.monospaced()).textSelection(.enabled)
-                        HStack {
+                        HStack(alignment: .top, spacing: 12) {
                             if let summary = model.extensionProfileSummaries[item.bundleID] {
                                 let days = max(0, summary.remainingDays())
                                 Text("\(summary.name)（\(summary.isExpired() ? "已過期" : "剩餘約 \(days) 天")）")
@@ -27,9 +27,19 @@ struct ExtensionProfilesView: View {
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer()
-                            Button("選擇 \(item.name) 描述檔") { model.chooseExtensionProfile(item.bundleID) }
-                            if model.extensionProfiles[item.bundleID] != nil {
-                                Button("清除", systemImage: "xmark.circle") { model.clearExtensionProfile(item.bundleID) }
+                            VStack(alignment: .trailing, spacing: 6) {
+                                HStack(spacing: 6) {
+                                    Button("選擇 \(item.name) 描述檔") { model.chooseExtensionProfile(item.bundleID) }
+                                    if model.extensionProfiles[item.bundleID] != nil {
+                                        Button("清除", systemImage: "xmark.circle") { model.clearExtensionProfile(item.bundleID) }
+                                    }
+                                }
+                                if let extURL = model.extensionProfiles[item.bundleID] {
+                                    Button("在 Finder 顯示", systemImage: "arrow.up.forward.square") {
+                                        model.revealExtensionProfile(item.bundleID)
+                                    }
+                                    .help("在 Finder 中顯示：\(extURL.path)")
+                                }
                             }
                         }
                     }

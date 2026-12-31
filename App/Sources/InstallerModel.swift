@@ -2,6 +2,11 @@ import ResignKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+enum FinderRevealTarget: Sendable, Equatable {
+    case selectFile(URL)
+    case openDirectory(URL)
+}
+
 @MainActor @Observable
 final class InstallerModel {
     var environment: EnvironmentStatus?
@@ -49,17 +54,20 @@ final class InstallerModel {
     private let profileDirectories: [URL]
     private let xcodeAvailableProvider: @Sendable () -> Bool
     private let identityDiscoveryProvider: @Sendable () -> [SigningIdentityOption]
+    private let finderRevealer: @MainActor (FinderRevealTarget) -> Void
 
     init(
         preferences: PreferencesStore = PreferencesStore(),
         profileDirectories: [URL] = ProfileLibrary.defaultDirectories,
         xcodeAvailableProvider: @escaping @Sendable () -> Bool = XcodeIdentityDiscovery.isFullXcodeAvailable,
-        identityDiscoveryProvider: @escaping @Sendable () -> [SigningIdentityOption] = XcodeIdentityDiscovery.discoverDevelopmentIdentities
+        identityDiscoveryProvider: @escaping @Sendable () -> [SigningIdentityOption] = XcodeIdentityDiscovery.discoverDevelopmentIdentities,
+        finderRevealer: @escaping @MainActor (FinderRevealTarget) -> Void = InstallerModel.defaultFinderRevealer
     ) {
         self.preferences = preferences
         self.profileDirectories = profileDirectories
         self.xcodeAvailableProvider = xcodeAvailableProvider
         self.identityDiscoveryProvider = identityDiscoveryProvider
+        self.finderRevealer = finderRevealer
     }
 
     var device: Device? { environment?.devices.first { $0.id == selectedDeviceID } }
@@ -106,7 +114,7 @@ final class InstallerModel {
         }
         if profileURL == nil {
             return xcodeAvailable
-                ? "選擇描述檔，或點選「從 Xcode 自動配對」／「向 Xcode 申請／更新描述檔」。"
+                ? "選擇描述檔，或點選「掃描本機描述檔」／「向 Xcode 申請／更新描述檔」。"
                 : "選擇主 App 的描述檔。"
         }
         if mainProfileSummary?.isExpired() == true {
@@ -674,6 +682,58 @@ final class InstallerModel {
 
     func revealIPA() {
         if let ipaURL { NSWorkspace.shared.activateFileViewerSelecting([ipaURL]) }
+    }
+
+    var canRevealMainProfile: Bool {
+        profileRevealTarget(for: profileURL) != nil
+    }
+
+    func profileRevealTarget(for url: URL?) -> FinderRevealTarget? {
+        let fm = FileManager.default
+        if let url {
+            var isDirectory: ObjCBool = false
+            if fm.fileExists(atPath: url.path, isDirectory: &isDirectory) {
+                return isDirectory.boolValue ? .openDirectory(url) : .selectFile(url)
+            }
+            let parent = url.deletingLastPathComponent()
+            if fm.fileExists(atPath: parent.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                return .openDirectory(parent)
+            }
+        }
+        for directory in profileDirectories {
+            var isDirectory: ObjCBool = false
+            if fm.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                return .openDirectory(directory)
+            }
+        }
+        return nil
+    }
+
+    func revealMainProfile() {
+        revealProfile(url: profileURL)
+    }
+
+    func revealExtensionProfile(_ identifier: String) {
+        revealProfile(url: extensionProfiles[identifier])
+    }
+
+    private func revealProfile(url: URL?) {
+        guard let target = profileRevealTarget(for: url) else {
+            let message = "找不到可開啟的描述檔位置或本機描述檔資料夾。"
+            status = message
+            appendLog(message)
+            return
+        }
+        finderRevealer(target)
+    }
+
+    private static func defaultFinderRevealer(_ target: FinderRevealTarget) {
+        switch target {
+        case .selectFile(let url):
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        case .openDirectory(let url):
+            NSWorkspace.shared.open(url)
+        }
     }
 
     func copyLogs() {
